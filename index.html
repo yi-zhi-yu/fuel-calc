@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>油费计算器</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 30%, #f0f2f5 30%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+  }
+  .container { max-width: 480px; width: 100%; padding: 30px 20px 60px; }
+
+  /* 顶部 */
+  .hero { text-align: center; padding: 30px 0 10px; }
+  .hero-ring {
+    width: 90px; height: 90px; border-radius: 50%;
+    background: linear-gradient(135deg, #fbbf24, #f59e0b, #d97706);
+    display: inline-flex; align-items: center; justify-content: center;
+    box-shadow: 0 12px 40px rgba(245,158,11,0.35); margin-bottom: 18px;
+  }
+  .hero-inner {
+    width: 66px; height: 66px; border-radius: 50%; background: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 34px;
+  }
+  .hero h1 { font-size: 32px; font-weight: 800; color: #1a1a2e; letter-spacing: 1px; }
+  .hero p { font-size: 14px; color: #92400e; opacity: 0.7; margin-top: 4px; }
+
+  /* 输入卡片 */
+  .field-card {
+    background: #fff; border-radius: 20px; padding: 22px 24px;
+    box-shadow: 0 2px 14px rgba(0,0,0,0.04); border: 1px solid rgba(0,0,0,0.04);
+    margin-bottom: 16px;
+  }
+  .field-top { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .field-icon {
+    width: 44px; height: 44px; border-radius: 14px;
+    display: flex; align-items: center; justify-content: center; font-size: 22px;
+  }
+  .s1 { background: #fef3c7; } .s2 { background: #dbeafe; } .s3 { background: #fce7f3; }
+  .field-label { font-size: 16px; font-weight: 700; color: #1a1a2e; }
+
+  .input-box { display: flex; align-items: baseline; gap: 6px; margin-bottom: 14px; }
+  .input-box input {
+    font-size: 40px; font-weight: 800; color: #1a1a2e;
+    width: 200px; border: none; border-bottom: 3px solid #f0f0f0;
+    padding-bottom: 6px; outline: none; background: transparent;
+    transition: border-color 0.2s;
+  }
+  .input-box input:focus { border-bottom-color: #f59e0b; }
+  .input-box .suffix { font-size: 16px; color: #999; font-weight: 600; }
+
+  /* 快捷选择 */
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip {
+    flex: 1; text-align: center; min-width: 55px;
+    padding: 10px 4px; background: #f5f5f5; border-radius: 20px;
+    font-size: 13px; color: #888; font-weight: 600; cursor: pointer;
+    transition: all 0.15s; border: none; user-select: none;
+  }
+  .chip:active { background: #e5e5e5; }
+  .chip.on { background: #fef3c7; color: #b45309; font-weight: 700; box-shadow: 0 2px 8px rgba(245,158,11,0.2); }
+
+  /* 油号选择 */
+  .grade-row { display: flex; gap: 10px; margin-bottom: 12px; }
+  .grade-chip {
+    flex: 1; padding: 12px 0; background: #f5f5f5; border-radius: 14px;
+    text-align: center; cursor: pointer; transition: all 0.15s; user-select: none;
+  }
+  .grade-chip:active { background: #e5e5e5; }
+  .grade-chip.on { background: #fce7f3; box-shadow: 0 2px 10px rgba(236,72,153,0.18); }
+  .grade-num { display: block; font-size: 22px; font-weight: 800; color: #333; }
+  .grade-chip.on .grade-num { color: #db2777; }
+  .grade-sub { font-size: 12px; color: #999; }
+  .grade-chip.on .grade-sub { color: #db2777; }
+
+  .saved-hint {
+    display: flex; justify-content: space-between; align-items: center;
+    background: #ecfdf5; border-radius: 10px; padding: 10px 14px; font-size: 13px;
+  }
+  .saved-hint .txt { color: #047857; }
+  .saved-hint .fill {
+    color: #059669; font-weight: 700; cursor: pointer;
+    padding: 4px 14px; background: #d1fae5; border-radius: 12px;
+  }
+
+  /* 按钮 */
+  .btn-wrap { margin: 28px 0; text-align: center; position: relative; }
+  .btn-wrap button {
+    width: 320px; padding: 16px; font-size: 20px; font-weight: 800;
+    color: #fff; border: none; border-radius: 40px; cursor: pointer;
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    box-shadow: 0 10px 28px rgba(245,158,11,0.45);
+    letter-spacing: 2px; transition: transform 0.1s;
+  }
+  .btn-wrap button:active { transform: scale(0.96); }
+
+  /* 结果 */
+  .result {
+    background: #fff; border-radius: 24px; padding: 30px 24px;
+    box-shadow: 0 8px 36px rgba(0,0,0,0.08);
+    animation: popIn 0.4s cubic-bezier(0.16,1,0.3,1);
+    margin-bottom: 24px; text-align: center;
+  }
+  @keyframes popIn {
+    from { opacity:0; transform:translateY(30px) scale(0.95); }
+    to { opacity:1; transform:translateY(0) scale(1); }
+  }
+  .badge {
+    display: inline-block; background: #fef3c7; color: #b45309;
+    font-size: 13px; font-weight: 700; padding: 4px 16px; border-radius: 14px; margin-bottom: 18px;
+  }
+  .big-yen { font-size: 30px; font-weight: 700; color: #d97706; }
+  .big-num { font-size: 64px; font-weight: 900; color: #1a1a2e; }
+
+  .detail-row {
+    display: flex; align-items: center; background: #fafaf5;
+    border-radius: 16px; padding: 18px 16px; margin-top: 20px; margin-bottom: 18px;
+  }
+  .detail-item { flex: 1; text-align: center; }
+  .detail-divider { width: 1px; height: 40px; background: #e5e5e0; }
+  .detail-num { font-size: 26px; font-weight: 800; color: #1a1a2e; }
+  .detail-num small { font-size: 14px; font-weight: 600; color: #999; }
+  .detail-sub { font-size: 12px; color: #999; margin-top: 4px; }
+
+  .bar-wrap {
+    position: relative; height: 6px; background: #f0f0f0;
+    border-radius: 3px; margin-bottom: 8px;
+  }
+  .bar-fill {
+    height: 100%; background: linear-gradient(90deg,#fbbf24,#f59e0b);
+    border-radius: 3px; transition: width 0.6s ease;
+  }
+  .bar-car {
+    position: absolute; top: -16px;
+    transform: translateX(-50%); font-size: 24px;
+    transition: left 0.6s ease;
+  }
+  .bar-labels { display: flex; justify-content: space-between; font-size: 11px; color: #bbb; }
+
+  /* 历史 */
+  .history {
+    background: #fff; border-radius: 24px; padding: 22px 24px;
+    box-shadow: 0 2px 14px rgba(0,0,0,0.04);
+  }
+  .history h3 {
+    display: flex; justify-content: space-between; font-size: 16px;
+    color: #1a1a2e; margin-bottom: 8px;
+  }
+  .history h3 .clr { font-size: 13px; color: #bbb; cursor: pointer; font-weight: normal; }
+  .history h3 .clr:hover { color: #ef4444; }
+  .hist-item {
+    display: flex; align-items: center; gap: 14px; padding: 14px 0;
+    border-bottom: 1px solid #f5f5f5; cursor: pointer;
+  }
+  .hist-item:last-child { border-bottom: none; }
+  .hist-item:active { opacity: 0.6; }
+  .hist-icon {
+    width: 48px; height: 48px; border-radius: 12px; background: #f5f5f5;
+    display: flex; align-items: center; justify-content: center; font-size: 22px;
+  }
+  .hist-body { flex: 1; }
+  .hist-route { font-size: 13px; color: #555; }
+  .hist-date { font-size: 11px; color: #bbb; margin-top: 2px; }
+  .hist-amount { font-size: 24px; font-weight: 800; color: #d97706; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- 顶部 -->
+  <div class="hero">
+    <div class="hero-ring"><div class="hero-inner">⛽</div></div>
+    <h1>油费计算器</h1>
+    <p>输入三组数字，一秒算出出行花销</p>
+  </div>
+
+  <!-- 路程 -->
+  <div class="field-card">
+    <div class="field-top"><div class="field-icon s1">📍</div><span class="field-label">行驶路程</span></div>
+    <div class="input-box"><input id="distance" type="number" placeholder="0" step="any"><span class="suffix">公里</span></div>
+    <div class="chips">
+      <span class="chip" data-target="distance" data-val="10">10km</span>
+      <span class="chip" data-target="distance" data-val="30">30km</span>
+      <span class="chip" data-target="distance" data-val="50">50km</span>
+      <span class="chip" data-target="distance" data-val="100">100km</span>
+    </div>
+  </div>
+
+  <!-- 油耗 -->
+  <div class="field-card">
+    <div class="field-top"><div class="field-icon s2">🛢️</div><span class="field-label">百公里油耗</span></div>
+    <div class="input-box"><input id="consumption" type="number" placeholder="0" step="any"><span class="suffix">L/100km</span></div>
+    <div class="chips">
+      <span class="chip" data-target="consumption" data-val="6.5">省油 6.5</span>
+      <span class="chip" data-target="consumption" data-val="8.0">普通 8.0</span>
+      <span class="chip" data-target="consumption" data-val="10">SUV 10</span>
+      <span class="chip" data-target="consumption" data-val="12">越野 12</span>
+    </div>
+  </div>
+
+  <!-- 油价 -->
+  <div class="field-card">
+    <div class="field-top"><div class="field-icon s3">💰</div><span class="field-label">当前油价</span></div>
+    <div class="input-box"><input id="price" type="number" placeholder="0" step="any"><span class="suffix">元/升</span></div>
+    <div class="grade-row">
+      <div class="grade-chip" data-grade="92"><span class="grade-num">92</span><span class="grade-sub"># 汽油</span></div>
+      <div class="grade-chip" data-grade="95"><span class="grade-num">95</span><span class="grade-sub"># 汽油</span></div>
+      <div class="grade-chip" data-grade="98"><span class="grade-num">98</span><span class="grade-sub"># 汽油</span></div>
+      <div class="grade-chip" data-grade="0"><span class="grade-num">0</span><span class="grade-sub"># 柴油</span></div>
+    </div>
+    <div id="savedHint" class="saved-hint hidden">
+      <span class="txt">💾 上次油价：¥<span id="savedPrice"></span>/升</span>
+      <span class="fill" id="useSaved">填入</span>
+    </div>
+  </div>
+
+  <!-- 按钮 -->
+  <div class="btn-wrap"><button id="calcBtn">开始计算</button></div>
+
+  <!-- 结果 -->
+  <div id="result" class="result hidden">
+    <div class="badge">本次行程</div>
+    <div><span class="big-yen">¥</span><span class="big-num" id="totalCost">0.00</span></div>
+    <div class="detail-row">
+      <div class="detail-item"><div class="detail-num"><span id="fuelUsed">0.00</span><small> L</small></div><div class="detail-sub">总耗油量</div></div>
+      <div class="detail-divider"></div>
+      <div class="detail-item"><div class="detail-num">¥<span id="perKm">0.00</span><small> /km</small></div><div class="detail-sub">每公里成本</div></div>
+    </div>
+    <div class="bar-wrap">
+      <div class="bar-fill" id="barFill" style="width:0%"></div>
+      <div class="bar-car" id="barCar" style="left:0%">🚗</div>
+    </div>
+    <div class="bar-labels"><span>0km</span><span id="barDist">0km</span></div>
+  </div>
+
+  <!-- 历史 -->
+  <div id="history" class="history hidden"><h3>最近记录 <span class="clr" id="clearHistory">清空</span></h3><div id="historyList"></div></div>
+
+</div>
+
+<script>
+// ===== 元素引用 =====
+const $d = document.getElementById('distance');
+const $c = document.getElementById('consumption');
+const $p = document.getElementById('price');
+const $result = document.getElementById('result');
+const $history = document.getElementById('history');
+const $historyList = document.getElementById('historyList');
+const $savedHint = document.getElementById('savedHint');
+const $savedPrice = document.getElementById('savedPrice');
+
+// ===== 加载保存的数据 =====
+const saved = JSON.parse(localStorage.getItem('fuelPrice') || 'null');
+if (saved) {
+  $savedPrice.textContent = saved;
+  $savedHint.classList.remove('hidden');
+}
+const grade = localStorage.getItem('fuelGrade');
+if (grade) {
+  document.querySelectorAll('.grade-chip').forEach(el => {
+    if (el.dataset.grade === grade) el.classList.add('on');
+  });
+}
+renderHistory();
+
+// ===== 快捷芯片 =====
+document.querySelectorAll('.chip').forEach(el => {
+  el.addEventListener('click', () => {
+    const target = el.dataset.target;
+    const val = el.dataset.val;
+    if (target === 'distance') $d.value = val;
+    if (target === 'consumption') $c.value = val;
+    // 同步高亮
+    el.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('on'));
+    el.classList.add('on');
+  });
+});
+
+// 监听输入，自动高亮匹配的芯片
+[$d, $c].forEach(input => {
+  input.addEventListener('input', () => {
+    const val = input.value;
+    input.parentElement.parentElement.querySelectorAll('.chip').forEach(el => {
+      el.classList.toggle('on', el.dataset.val === val);
+    });
+  });
+});
+
+// ===== 油号选择 =====
+document.querySelectorAll('.grade-chip').forEach(el => {
+  el.addEventListener('click', () => {
+    document.querySelectorAll('.grade-chip').forEach(c => c.classList.remove('on'));
+    el.classList.add('on');
+    localStorage.setItem('fuelGrade', el.dataset.grade);
+  });
+});
+
+// ===== 填入上次油价 =====
+document.getElementById('useSaved').addEventListener('click', () => {
+  $p.value = saved;
+});
+
+// ===== 计算 =====
+document.getElementById('calcBtn').addEventListener('click', () => {
+  const d = parseFloat($d.value);
+  const c = parseFloat($c.value);
+  const p = parseFloat($p.value);
+
+  if (!d || !c || !p || d <= 0 || c <= 0 || p <= 0) {
+    alert('请填完所有数据（必须大于0）');
+    return;
+  }
+
+  const fuel = (d * c) / 100;
+  const cost = fuel * p;
+  const perKm = cost / d;
+
+  document.getElementById('totalCost').textContent = cost.toFixed(2);
+  document.getElementById('fuelUsed').textContent = fuel.toFixed(2);
+  document.getElementById('perKm').textContent = perKm.toFixed(2);
+  const barPercent = Math.min(100, (d / 200) * 100);
+  document.getElementById('barFill').style.width = barPercent + '%';
+  document.getElementById('barCar').style.left = barPercent + '%';
+  document.getElementById('barDist').textContent = d + 'km';
+  $result.classList.remove('hidden');
+
+  // 滚动到结果
+  $result.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+  // 保存油价
+  localStorage.setItem('fuelPrice', JSON.stringify(p));
+  $savedPrice.textContent = p;
+  $savedHint.classList.remove('hidden');
+
+  // 保存历史
+  saveHistory({ distance: d, consumption: c, price: p, cost: cost.toFixed(2), time: Date.now() });
+});
+
+// ===== 历史记录 =====
+function saveHistory(record) {
+  const list = JSON.parse(localStorage.getItem('fuelHistory') || '[]');
+  list.unshift(record);
+  localStorage.setItem('fuelHistory', JSON.stringify(list.slice(0, 10)));
+  renderHistory();
+}
+
+function renderHistory() {
+  const list = JSON.parse(localStorage.getItem('fuelHistory') || '[]');
+  if (list.length === 0) { $history.classList.add('hidden'); return; }
+  $history.classList.remove('hidden');
+
+  $historyList.innerHTML = list.map(r => {
+    const d = new Date(r.time);
+    const now = new Date();
+    const diff = now - d;
+    let label;
+    if (diff < 60000) label = '刚刚';
+    else if (diff < 3600000) label = Math.floor(diff/60000) + ' 分钟前';
+    else if (diff < 86400000) label = Math.floor(diff/3600000) + ' 小时前';
+    else label = (d.getMonth()+1) + '/' + d.getDate();
+    return `<div class="hist-item" data-dist="${r.distance}" data-cons="${r.consumption}" data-price="${r.price}">
+      <div class="hist-icon">🛣️</div>
+      <div class="hist-body"><div class="hist-route">${r.distance}km · ${r.consumption}L/100km · ¥${r.price}/L</div><div class="hist-date">${label}</div></div>
+      <div class="hist-amount">¥${r.cost}</div>
+    </div>`;
+  }).join('');
+
+  // 点击历史
+  $historyList.querySelectorAll('.hist-item').forEach(el => {
+    el.addEventListener('click', () => {
+      $d.value = el.dataset.dist;
+      $c.value = el.dataset.cons;
+      $p.value = el.dataset.price;
+      $result.classList.add('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+}
+
+// 清空历史
+document.getElementById('clearHistory').addEventListener('click', () => {
+  if (confirm('删除所有历史记录？')) {
+    localStorage.removeItem('fuelHistory');
+    renderHistory();
+  }
+});
+</script>
+</body>
+</html>
